@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Synthetic Fraud Network Engine | Enterprise Banking SOC</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- 3D Force Graph Library (Includes Three.js internally) -->
+    <script src="https://unpkg.com/3d-force-graph@1.73.0/dist/3d-force-graph.min.js"></script>
+
+    <style>
+        /* Global & Reset */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #141619;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* 3D GRAPH CANVAS CONTAINER */
+        #3d-graph {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            background-color: #141619;
+        }
+
+        /* DARK MODE CLAYMORPHISM DESIGN SYSTEM */
+        .clay-bg {
+            background-color: #141619;
+        }
+
+        /* Clay Panel (Floating 3D Matte Surface) */
+        .clay-panel {
+            background: #1e2024;
+            border-radius: 24px;
+            box-shadow: 
+                8px 8px 20px rgba(0, 0, 0, 0.6),
+                -6px -6px 16px rgba(255, 255, 255, 0.03),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.08),
+                inset -4px -4px 8px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* Clay Card */
+        .clay-card {
+            background: #25282e;
+            border-radius: 20px;
+            box-shadow: 
+                6px 6px 14px rgba(0, 0, 0, 0.4),
+                -4px -4px 10px rgba(255, 255, 255, 0.02),
+                inset 2px 2px 4px rgba(255, 255, 255, 0.06),
+                inset -3px -3px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Clay Modal Base */
+        .clay-modal {
+            background: #202328;
+            border-radius: 30px;
+            box-shadow: 
+                16px 16px 40px rgba(0, 0, 0, 0.75),
+                -8px -8px 24px rgba(255, 255, 255, 0.03),
+                inset 3px 3px 8px rgba(255, 255, 255, 0.08),
+                inset -6px -6px 12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        /* Clay Interactive Buttons */
+        .clay-btn {
+            background: #22252a;
+            border-radius: 20px;
+            color: #cbd5e1;
+            box-shadow: 
+                6px 6px 12px rgba(0, 0, 0, 0.5),
+                -4px -4px 10px rgba(255, 255, 255, 0.04),
+                inset 2px 2px 4px rgba(255, 255, 255, 0.1),
+                inset -3px -3px 6px rgba(0, 0, 0, 0.4);
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+
+        .clay-btn:hover {
+            transform: translateY(-2px);
+            color: #ffffff;
+            box-shadow: 
+                8px 8px 16px rgba(0, 0, 0, 0.6),
+                -5px -5px 12px rgba(255, 255, 255, 0.06),
+                inset 2px 2px 4px rgba(255, 255, 255, 0.12),
+                inset -3px -3px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .clay-btn:active, .clay-btn.pressed {
+            transform: translateY(1px);
+            box-shadow: 
+                inset 4px 4px 8px rgba(0, 0, 0, 0.65),
+                inset -3px -3px 6px rgba(255, 255, 255, 0.04) !important;
+        }
+
+        /* Clay Accent Buttons */
+        .clay-btn-cyan {
+            background: #00e5ff;
+            color: #041820;
+            font-weight: 700;
+            box-shadow: 
+                6px 6px 14px rgba(0, 0, 0, 0.5),
+                -4px -4px 10px rgba(255, 255, 255, 0.1),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.4),
+                inset -4px -4px 8px rgba(0, 0, 0, 0.25);
+        }
+        .clay-btn-cyan:hover { background: #33ebff; }
+        .clay-btn-cyan:active {
+            box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.5), inset -3px -3px 6px rgba(255, 255, 255, 0.2);
+        }
+
+        .clay-btn-red {
+            background: #ff3b5c;
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: 
+                6px 6px 14px rgba(0, 0, 0, 0.5),
+                -4px -4px 10px rgba(255, 255, 255, 0.1),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.3),
+                inset -4px -4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .clay-btn-red:hover { background: #ff5270; }
+        .clay-btn-red:active {
+            box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.6), inset -3px -3px 6px rgba(255, 255, 255, 0.2);
+        }
+
+        .clay-btn-amber {
+            background: #ff9f1c;
+            color: #1a1003;
+            font-weight: 700;
+            box-shadow: 
+                6px 6px 14px rgba(0, 0, 0, 0.5),
+                -4px -4px 10px rgba(255, 255, 255, 0.1),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.4),
+                inset -4px -4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Clay Input Field */
+        .clay-input {
+            background: #181a1e;
+            border-radius: 16px;
+            box-shadow: 
+                inset 3px 3px 6px rgba(0, 0, 0, 0.6),
+                inset -2px -2px 4px rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: #ffffff;
+        }
+        .clay-input:focus {
+            outline: none;
+            border-color: #00e5ff;
+        }
+
+        /* Toast Notifications Slide Animation */
+        @keyframes toast-slide-in {
+            0% { transform: translateX(120%) scale(0.9); opacity: 0; }
+            100% { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        .toast-item {
+            animation: toast-slide-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Modal Overlay Transitions */
+        .modal-overlay {
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+            visibility: hidden;
+        }
+        .modal-overlay:not(.hidden) {
+            opacity: 1;
+            pointer-events: auto;
+            visibility: visible;
+        }
+
+        .modal-content {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-overlay.hidden .modal-content {
+            transform: scale(0.94) translateY(15px);
+        }
+        .modal-overlay:not(.hidden) .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #181a1e; }
+        ::-webkit-scrollbar-thumb { background: #2e3238; border-radius: 3px; }
+    </style>
+</head>
+<body class="clay-bg relative select-none overflow-hidden w-screen h-screen">
+
+    <!-- 3D GRAPH CANVAS CONTAINER (Full Screen, z-index 0) -->
+    <div id="3d-graph"></div>
+
+    <!-- TOP HEADER / TELEMETRY BAR -->
+    <header class="fixed top-5 left-5 right-5 z-20 pointer-events-none">
+        <div class="flex flex-row items-center justify-between gap-4 w-full">
+            
+            <!-- Brand Panel -->
+            <div class="clay-panel px-4 py-3 flex items-center gap-3 pointer-events-auto shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-[#00e5ff] text-[#041820] flex items-center justify-center text-lg font-black shadow-md">
+                    <i class="fa-solid fa-shield-cat"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold tracking-wider text-white text-sm md:text-base font-mono whitespace-nowrap">
+                            SYNTHETIC-SHIELD SOC
+                        </span>
+                        <span id="os-notify-badge" onclick="requestOSNotifyPermission()" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-pointer hover:bg-emerald-500/30 transition-colors">
+                            <i class="fa-solid fa-bell mr-1"></i> OS NOTIFICATIONS
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-mono hidden sm:block">3D Banking Anomaly & Fraud Engine</p>
+                </div>
+            </div>
+
+            <!-- Dynamic Live KPI Metrics -->
+            <div class="clay-panel px-5 py-3 hidden md:flex items-center gap-6 pointer-events-auto text-xs font-mono shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-[#25282e] text-cyan-400">
+                        <i class="fa-solid fa-diagram-project text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-slate-400 text-[10px] uppercase tracking-wider">Total Nodes</div>
+                        <div id="kpi-total-nodes" class="text-sm font-extrabold text-white">0</div>
+                    </div>
+                </div>
+
+                <div class="h-6 w-[1px] bg-slate-800"></div>
+
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-[#25282e] text-amber-400">
+                        <i class="fa-solid fa-masks-theater text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-slate-400 text-[10px] uppercase tracking-wider">Fraud Cluster</div>
+                        <div id="kpi-fraud-nodes" class="text-sm font-extrabold text-amber-400">0</div>
+                    </div>
+                </div>
+
+                <div class="h-6 w-[1px] bg-slate-800"></div>
+
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-[#25282e] text-rose-400">
+                        <i class="fa-solid fa-user-slash text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-slate-400 text-[10px] uppercase tracking-wider">Terminated</div>
+                        <div id="kpi-terminated-nodes" class="text-sm font-extrabold text-rose-400">0</div>
+                    </div>
+                </div>
+
+                <div class="h-6 w-[1px] bg-slate-800"></div>
+
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-[#25282e] text-purple-400">
+                        <i class="fa-solid fa-chart-pie text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-slate-400 text-[10px] uppercase tracking-wider">Avg Risk</div>
+                        <div id="kpi-avg-risk" class="text-sm font-extrabold text-purple-300">0/100</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls: Search & Re-Scan -->
+            <div class="clay-panel px-3 py-2 flex items-center gap-2 pointer-events-auto shrink-0">
+                <div class="relative flex items-center">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 text-xs text-slate-400"></i>
+                    <input id="search-input" type="text" placeholder="Search Node ID, IP..." 
+                           class="clay-input text-xs placeholder-slate-500 pl-8 pr-3 py-2 w-36 sm:w-44 font-mono">
+                </div>
+                <button id="btn-rescan" onclick="triggerMLScan()" class="clay-btn-cyan px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 font-mono">
+                    <i class="fa-solid fa-bolt text-xs"></i>
+                    <span class="hidden sm:inline">ML SCAN</span>
+                </button>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- SIDEBAR: REAL-TIME SOC ACTIVITY LOG -->
+    <aside class="fixed top-[105px] left-5 z-20 w-80 pointer-events-none hidden lg:block">
+        <div class="clay-panel p-4 pointer-events-auto space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-mono">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>SOC Activity Feed</span>
+                </div>
+                <span id="log-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#25282e] text-cyan-400 font-bold">0 Events</span>
+            </div>
+            
+            <div id="soc-activity-log" class="space-y-2 max-h-64 overflow-y-auto pr-1 text-[11px] font-mono">
+                <!-- Activity logs dynamically rendered -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- IN-APP TOAST NOTIFICATIONS CONTAINER (Highest z-index: 10000) -->
+    <div id="toast-container" class="fixed bottom-24 right-5 z-[10000] flex flex-col gap-2.5 pointer-events-none max-w-md w-full">
+        <!-- Dynamic Toast Items Rendered Here -->
+    </div>
+
+    <!-- LEGEND OVERLAY (Pinned bottom: 20px, left: 20px) -->
+    <div class="fixed bottom-5 left-5 z-20 pointer-events-none hidden md:block">
+        <div class="clay-panel p-4 pointer-events-auto space-y-2 text-xs font-mono">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1.5 flex items-center justify-between">
+                <span>Node Legend</span>
+                <i class="fa-solid fa-circle-info text-cyan-400"></i>
+            </div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#00e5ff] shadow-md"></span>
+                    <span class="text-slate-300">Normal User</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#ff3b5c] shadow-md"></span>
+                    <span class="text-rose-400 font-bold">Fraud / Terminated</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rotate-45 bg-[#ff9f1c] shadow-md"></span>
+                    <span class="text-slate-300">Device ID</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 bg-[#a855f7] shadow-md"></span>
+                    <span class="text-slate-300">IP Address</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING ACTION BUTTONS (FAB DOCK) - BOTTOM CENTER -->
+    <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="clay-panel px-5 py-3 rounded-full flex items-center gap-4 pointer-events-auto">
+            
+            <!-- FAB 1: Database Table -->
+            <button id="fab-table" onclick="openModal('modal-table')" class="clay-btn group relative w-12 h-12 rounded-2xl flex items-center justify-center text-cyan-400">
+                <i class="fa-solid fa-table-list text-lg"></i>
+                <span class="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 clay-card text-cyan-300 text-[10px] font-mono rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    Database Table
+                </span>
+            </button>
+
+            <!-- FAB 2: Modify / Update Node -->
+            <button id="fab-edit" onclick="openModal('modal-edit')" class="clay-btn group relative w-12 h-12 rounded-2xl flex items-center justify-center text-amber-400">
+                <i class="fa-solid fa-pen-to-square text-lg"></i>
+                <span class="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 clay-card text-amber-300 text-[10px] font-mono rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    Modify Node
+                </span>
+            </button>
+
+            <!-- FAB 3: View Presets -->
+            <button id="fab-view" onclick="openModal('modal-view')" class="clay-btn group relative w-12 h-12 rounded-2xl flex items-center justify-center text-blue-400">
+                <i class="fa-solid fa-eye text-lg"></i>
+                <span class="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 clay-card text-blue-300 text-[10px] font-mono rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    Camera & View
+                </span>
+            </button>
+
+            <!-- FAB 4: Delete Node -->
+            <button id="fab-delete" onclick="openModal('modal-delete')" class="clay-btn group relative w-12 h-12 rounded-2xl flex items-center justify-center text-rose-400">
+                <i class="fa-solid fa-trash-can text-lg"></i>
+                <span class="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 clay-card text-rose-300 text-[10px] font-mono rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    Delete Entity
+                </span>
+            </button>
+
+            <div class="h-6 w-[1px] bg-slate-800 my-auto"></div>
+
+            <!-- Sound FX Toggle -->
+            <button id="fab-audio" onclick="toggleAudio()" class="clay-btn group relative w-12 h-12 rounded-2xl flex items-center justify-center text-slate-400">
+                <i id="audio-icon" class="fa-solid fa-volume-high text-lg"></i>
+                <span class="absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 clay-card text-slate-300 text-[10px] font-mono rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    Toggle Audio
+                </span>
+            </button>
+
+        </div>
+    </nav>
+
+
+    <!-- CUSTOM WARNING / CONFIRMATION MODAL (High z-index: 9999, floats above Database Modal) -->
+    <div id="modal-confirm" class="modal-overlay hidden fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85">
+        <div class="modal-content clay-modal w-full max-w-md p-6 relative font-sans">
+            
+            <div class="flex items-center gap-3 mb-4 border-b border-rose-900/50 pb-3">
+                <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-xl font-bold shadow-lg">
+                    <i class="fa-solid fa-triangle-exclamation animate-pulse"></i>
+                </div>
+                <div>
+                    <h2 id="confirm-modal-header" class="text-base font-extrabold font-mono text-rose-400 uppercase tracking-wider">
+                        ⚠️ SECURITY CLEARANCE REQUIRED
+                    </h2>
+                    <p class="text-[11px] text-slate-400 font-mono">Banking Audit Authorization Check</p>
+                </div>
+            </div>
+
+            <div class="clay-card p-4 mb-6 text-xs font-mono space-y-2 text-slate-200">
+                <p id="confirm-modal-message" class="leading-relaxed">
+                    Are you sure you want to proceed with this critical action? This activity will be permanently logged in the banking security audit trail.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3 font-mono">
+                <button id="btn-confirm-cancel" class="clay-btn flex-1 py-3 rounded-2xl text-xs font-bold text-slate-300">
+                    CANCEL
+                </button>
+                <button id="btn-confirm-authorize" class="clay-btn-red flex-1 py-3 rounded-2xl text-xs font-bold tracking-wider">
+                    AUTHORIZE ACTION
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 1: NODE ACCOUNT DETAILS (z-index: 50) -->
+    <div id="modal-node" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+        <div class="modal-content clay-modal w-full max-w-lg p-6 relative overflow-hidden font-sans">
+            
+            <button onclick="closeModal('modal-node')" class="absolute top-5 right-5 clay-btn w-9 h-9 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Header Info -->
+            <div class="flex items-center gap-3 mb-5 border-b border-slate-800 pb-4">
+                <div id="node-modal-icon" class="w-12 h-12 rounded-2xl bg-[#00e5ff] text-[#041820] flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 id="node-modal-id" class="text-xl font-bold font-mono text-white">CUST-1001</h2>
+                        <span id="node-modal-type-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-950 text-cyan-400 uppercase font-bold">Customer</span>
+                    </div>
+                    <p class="text-xs text-slate-400 font-mono mt-0.5">Synthetic Fraud Network Analysis</p>
+                </div>
+            </div>
+
+            <!-- Risk Score Gauge & Status -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <!-- Gauge -->
+                <div class="clay-card p-4 flex flex-col items-center justify-center">
+                    <span class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">ML Risk Index</span>
+                    <div id="node-modal-score" class="text-3xl font-extrabold font-mono text-cyan-400">0</div>
+                    <div class="w-full bg-slate-900 h-2.5 rounded-full mt-2 overflow-hidden border border-slate-800">
+                        <div id="node-modal-progress" class="bg-cyan-400 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+
+                <!-- Automated Account Status -->
+                <div class="clay-card p-4 flex flex-col items-center justify-center">
+                    <span class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-2">Automated Security Action</span>
+                    <div id="node-modal-status-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>ACTIVE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Associated Telemetry Data -->
+            <div class="space-y-3 mb-6 font-mono text-xs">
+                <div class="clay-card p-3 flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-laptop text-amber-400"></i> Associated Device ID
+                    </span>
+                    <span id="node-modal-device" class="text-slate-200 font-bold">N/A</span>
+                </div>
+                <div class="clay-card p-3 flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-network-wired text-purple-400"></i> Associated IP Address
+                    </span>
+                    <span id="node-modal-ip" class="text-slate-200 font-bold">N/A</span>
+                </div>
+                <div class="clay-card p-3 flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project text-cyan-400"></i> Cluster Shared Assets
+                    </span>
+                    <span id="node-modal-shared-count" class="text-cyan-400 font-bold">0 Shared Assets</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <button id="btn-manual-terminate" onclick="executeManualTermination()" class="clay-btn-red flex-1 py-3 rounded-2xl text-xs font-mono flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-xmark"></i>
+                    <span>MANUAL TERMINATE</span>
+                </button>
+                <button onclick="closeModal('modal-node')" class="clay-btn py-3 px-5 rounded-2xl text-xs font-mono font-bold text-slate-300">
+                    CLOSE
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 2: DATABASE TABLE (RAW TABULAR VIEW - z-index: 50) -->
+    <div id="modal-table" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+        <div class="modal-content clay-modal w-full max-w-5xl p-6 relative flex flex-col max-h-[85vh]">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-[#00e5ff] text-[#041820] flex items-center justify-center text-lg font-bold">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold font-mono text-white">Network Telemetry Database</h2>
+                        <p class="text-xs text-slate-400 font-mono">Raw tabular node metrics, risk scores, and security status</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="btn-export-csv" class="clay-btn px-3.5 py-2 rounded-xl text-xs font-mono text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv text-cyan-400"></i> Export CSV
+                    </button>
+                    <button onclick="closeModal('modal-table')" class="clay-btn w-9 h-9 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Filter Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 py-4 font-mono text-xs">
+                <input id="table-filter-input" type="text" placeholder="Filter by ID, Type, IP..." class="clay-input px-3.5 py-2 w-64">
+                
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">Filter Type:</span>
+                    <select id="table-type-select" class="clay-input px-3.5 py-2 text-slate-200">
+                        <option value="ALL">All Nodes</option>
+                        <option value="CUSTOMER">Customer Nodes Only</option>
+                        <option value="FRAUD">Fraud Ring Customers</option>
+                        <option value="DEVICE">Device Nodes</option>
+                        <option value="IP">IP Nodes</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="flex-1 overflow-y-auto clay-card p-2">
+                <table class="w-full text-left border-collapse font-mono text-xs">
+                    <thead class="sticky top-0 bg-[#25282e] border-b border-slate-700/80 text-slate-400 uppercase text-[10px]">
+                        <tr>
+                            <th class="p-3">Node ID</th>
+                            <th class="p-3">Type</th>
+                            <th class="p-3">Associated Assets</th>
+                            <th class="p-3 text-center">ML Risk Index</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="database-table-body" class="divide-y divide-slate-800/80">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- MODAL 3: MODIFY / UPDATE NODE (z-index: 50) -->
+    <div id="modal-edit" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+        <div class="modal-content clay-modal w-full max-w-md p-6 relative">
+            <button onclick="closeModal('modal-edit')" class="absolute top-5 right-5 clay-btn w-9 h-9 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5 border-b border-slate-800 pb-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold font-mono text-white">Modify Entity Parameters</h2>
+                    <p class="text-xs text-slate-400 font-mono">Update properties & trigger real-time ML re-scoring</p>
+                </div>
+            </div>
+
+            <form id="form-edit-node" class="space-y-4 font-mono text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1">Select Target Node:</label>
+                    <select id="edit-node-select" class="w-full clay-input p-3">
+                        <!-- Dynamic Options -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Associated Device ID:</label>
+                    <input id="edit-device-id" type="text" class="w-full clay-input p-3">
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Associated IP Address:</label>
+                    <input id="edit-ip-address" type="text" class="w-full clay-input p-3">
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Account Security Status:</label>
+                    <select id="edit-status" class="w-full clay-input p-3">
+                        <option value="ACTIVE">ACTIVE (Normal Operations)</option>
+                        <option value="ACCOUNT_TERMINATED">ACCOUNT_TERMINATED (Automated Lock)</option>
+                    </select>
+                </div>
+
+                <div class="pt-3">
+                    <button type="submit" class="clay-btn-amber w-full py-3 rounded-2xl flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>UPDATE & RE-SCORE</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 4: VIEW PRESETS (z-index: 50) -->
+    <div id="modal-view" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+        <div class="modal-content clay-modal w-full max-w-sm p-6 relative font-mono">
+            <button onclick="closeModal('modal-view')" class="absolute top-5 right-5 clay-btn w-9 h-9 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5 border-b border-slate-800 pb-3">
+                <div class="w-10 h-10 rounded-2xl bg-blue-400 text-slate-950 flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-camera-retro"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-white">Camera & Controls</h2>
+                    <p class="text-xs text-slate-400">Presets & Physics Orbiting</p>
+                </div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <button onclick="recenterCamera()" class="w-full p-3.5 clay-card text-slate-200 flex items-center justify-between font-bold hover:text-white">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-globe text-cyan-400"></i> Recenter Main View</span>
+                    <i class="fa-solid fa-chevron-right text-slate-500"></i>
+                </button>
+
+                <button onclick="focusFraudRing()" class="w-full p-3.5 clay-card text-rose-400 flex items-center justify-between font-bold hover:text-rose-300">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-bullseye text-rose-500"></i> Focus Fraud Ring Cluster</span>
+                    <i class="fa-solid fa-chevron-right text-slate-500"></i>
+                </button>
+
+                <button onclick="toggleOrbit()" class="w-full p-3.5 clay-card text-amber-300 flex items-center justify-between font-bold hover:text-amber-200">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-rotate text-amber-400"></i> Toggle Auto-Rotation</span>
+                    <span id="orbit-status-tag" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">OFF</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 5: DELETE ENTITY (z-index: 50) -->
+    <div id="modal-delete" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+        <div class="modal-content clay-modal w-full max-w-sm p-6 relative font-mono">
+            <button onclick="closeModal('modal-delete')" class="absolute top-5 right-5 clay-btn w-9 h-9 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-5 border-b border-slate-800 pb-3">
+                <div class="w-10 h-10 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-trash-can"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-white">Delete Network Node</h2>
+                    <p class="text-xs text-slate-400">Remove entity & re-calculate graph</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1">Select Node to Delete:</label>
+                    <select id="delete-node-select" class="w-full clay-input p-3">
+                        <!-- Dynamic Options -->
+                    </select>
+                </div>
+
+                <div class="p-3 clay-card border border-rose-900/40 text-[11px] text-rose-300">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Deleting a node will update network topology and trigger ML re-scoring for remaining nodes.
+                </div>
+
+                <button onclick="confirmDeleteNode()" class="clay-btn-red w-full py-3 rounded-2xl flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>CONFIRM DELETION</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC CORE -->
+    <script>
+        /**
+         * 3D SYNTHETIC FRAUD NETWORK ENGINE
+         * Enterprise Banking Security Operations Center (SOC) Architecture
+         */
+
+        // Application State
+        const state = {
+            rawNodes: [],
+            rawLinks: [],
+            selectedNodeId: null,
+            audioEnabled: true,
+            autoOrbit: false,
+            fraudRingCustomerIds: new Set(),
+            sharedAssetIds: new Set(),
+            logs: [],
+            pendingAuthorizationCallback: null
+        };
+
+        let Graph = null;
+        let audioCtx = null;
+
+        /**
+         * WEB NOTIFICATIONS & IN-APP TOAST SYSTEM
+         */
+
+        // Request Native OS Notification Permission
+        function requestOSNotifyPermission() {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        showNotification('✅ OS Desktop Notifications Enabled', 'success');
+                        triggerSystemNotification('SYNTHETIC-SHIELD SOC', 'Native Desktop Security Alerts Active.');
+                    } else {
+                        showNotification('⚠️ OS Notification Access Declined', 'warning');
+                    }
+                    updateOSNotifyBadge();
+                });
+            } else {
+                showNotification('⚠️ Browser does not support Web Notifications', 'warning');
+            }
+        }
+
+        function updateOSNotifyBadge() {
+            const badge = document.getElementById('os-notify-badge');
+            if (!badge) return;
+            if ('Notification' in window && Notification.permission === 'granted') {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-pointer';
+                badge.innerHTML = `<i class="fa-solid fa-bell mr-1"></i> OS NOTIFICATIONS: ACTIVE`;
+            } else {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 cursor-pointer';
+                badge.innerHTML = `<i class="fa-solid fa-bell-slash mr-1"></i> OS NOTIFICATIONS: CLICK TO ENABLE`;
+            }
+        }
+
+        // Trigger System Native OS Notification
+        function triggerSystemNotification(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, {
+                        body: body,
+                        icon: 'https://cdn-icons-png.flaticon.com/512/1067/1067357.png'
+                    });
+                } catch (e) {
+                    console.error("OS Notification Error:", e);
+                }
+            }
+        }
+
+        // In-App Toast Notification System
+        function showNotification(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            
+            let borderStyle = 'border-emerald-500/50 bg-[#1e2024] text-emerald-300';
+            let icon = 'fa-circle-check text-emerald-400';
+
+            if (type === 'danger' || type === 'error') {
+                borderStyle = 'border-rose-500/50 bg-[#201a1e] text-rose-300';
+                icon = 'fa-triangle-exclamation text-rose-400';
+            } else if (type === 'warning') {
+                borderStyle = 'border-amber-500/50 bg-[#24211a] text-amber-300';
+                icon = 'fa-shield-halved text-amber-400';
+            }
+
+            toast.className = `toast-item clay-panel p-3.5 border ${borderStyle} flex items-center gap-3 text-xs font-mono shadow-2xl pointer-events-auto`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-base"></i>
+                <span class="flex-1 font-semibold">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-white text-xs p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            playSOCBeep(type === 'danger' ? 900 : 700, 'sine', 0.08);
+
+            // Auto dismiss after 3.5 seconds
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100%)';
+                    toast.style.transition = 'all 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 3500);
+        }
+
+        /**
+         * CUSTOM WARNING / CONFIRMATION MODAL SYSTEM
+         */
+        function requestSecurityAuthorization(header, message, onAuthorize) {
+            document.getElementById('confirm-modal-header').innerText = header || '⚠️ SECURITY CLEARANCE REQUIRED';
+            document.getElementById('confirm-modal-message').innerText = message;
+            
+            state.pendingAuthorizationCallback = onAuthorize;
+            openModal('modal-confirm');
+        }
+
+        // Setup Confirmation Buttons
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-confirm-cancel')?.addEventListener('click', () => {
+                state.pendingAuthorizationCallback = null;
+                closeModal('modal-confirm');
+                showNotification('Action cancelled by user', 'warning');
+            });
+
+            document.getElementById('btn-confirm-authorize')?.addEventListener('click', () => {
+                const callback = state.pendingAuthorizationCallback;
+                state.pendingAuthorizationCallback = null;
+                closeModal('modal-confirm');
+                if (typeof callback === 'function') {
+                    callback();
+                }
+            });
+        });
+
+        // Sound Synthesizer
+        function playSOCBeep(freq = 600, type = 'sine', duration = 0.08) {
+            if (!state.audioEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignore audio policy errors
+            }
+        }
+
+        function toggleAudio() {
+            state.audioEnabled = !state.audioEnabled;
+            const icon = document.getElementById('audio-icon');
+            if (icon) icon.className = state.audioEnabled ? 'fa-solid fa-volume-high text-lg text-cyan-400' : 'fa-solid fa-volume-xmark text-lg text-slate-500';
+            logSOCEvent(`SOC Audio Synthesizer ${state.audioEnabled ? 'ENABLED' : 'DISABLED'}`, 'info');
+        }
+
+        // Event Logging
+        function logSOCEvent(message, level = 'info') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            state.logs.unshift({ time, message, level });
+            if (state.logs.length > 25) state.logs.pop();
+
+            const container = document.getElementById('soc-activity-log');
+            const badge = document.getElementById('log-count-badge');
+            if (badge) badge.innerText = `${state.logs.length} Events`;
+
+            if (container) {
+                let levelStyles = 'text-cyan-400 border-slate-800 bg-[#25282e]';
+                let icon = 'fa-circle-info text-cyan-400';
+
+                if (level === 'danger') {
+                    levelStyles = 'text-rose-300 border-rose-900/40 bg-rose-950/30';
+                    icon = 'fa-triangle-exclamation text-rose-400';
+                } else if (level === 'warning') {
+                    levelStyles = 'text-amber-300 border-amber-900/40 bg-amber-950/30';
+                    icon = 'fa-shield-halved text-amber-400';
+                }
+
+                container.innerHTML = state.logs.map(log => `
+                    <div class="p-2.5 rounded-xl border ${levelStyles} flex items-start gap-2">
+                        <i class="fa-solid ${icon} mt-0.5"></i>
+                        <div class="flex-1">
+                            <span class="text-[9px] text-slate-400 block">[${log.time}]</span>
+                            <span>${log.message}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        /**
+         * 1. SYNTHETIC DATA GENERATION ENGINE
+         */
+        function generateSyntheticDataset() {
+            logSOCEvent("Generating synthetic dataset (100 normal, 20 fraud)...", "info");
+            
+            const nodes = [];
+            const links = [];
+            state.fraudRingCustomerIds.clear();
+            state.sharedAssetIds.clear();
+
+            // Shared Fraud Infrastructure
+            const sharedDevices = ['DEV-FRAUD-01', 'DEV-FRAUD-02', 'DEV-FRAUD-03'];
+            const sharedIPs = ['10.200.4.11', '10.200.4.12', '10.200.4.13'];
+
+            sharedDevices.forEach(dId => {
+                nodes.push({ id: dId, label: dId, type: 'device', isShared: true });
+                state.sharedAssetIds.add(dId);
+            });
+
+            sharedIPs.forEach(ipId => {
+                nodes.push({ id: ipId, label: ipId, type: 'ip', isShared: true });
+                state.sharedAssetIds.add(ipId);
+            });
+
+            // 100 Normal Customer Nodes
+            for (let i = 1; i <= 100; i++) {
+                const custId = `CUST-${1000 + i}`;
+                const devId = `DEV-${2000 + i}`;
+                const ipId = `192.168.${Math.floor(i / 25)}.${(i % 25) + 10}`;
+
+                nodes.push({ id: custId, label: custId, type: 'customer', isFraud: false, deviceId: devId, ipAddress: ipId, status: 'ACTIVE' });
+                nodes.push({ id: devId, label: devId, type: 'device', isShared: false });
+                nodes.push({ id: ipId, label: ipId, type: 'ip', isShared: false });
+
+                links.push({ source: custId, target: devId, type: 'device_link' });
+                links.push({ source: custId, target: ipId, type: 'ip_link' });
+            }
+
+            // 20 Fraud Ring Customers (Sharing Devices & IPs)
+            for (let i = 1; i <= 20; i++) {
+                const custId = `CUST-${9000 + i}`;
+                state.fraudRingCustomerIds.add(custId);
+
+                const assignedDev = sharedDevices[i % sharedDevices.length];
+                const assignedIP = sharedIPs[(i + 1) % sharedIPs.length];
+
+                nodes.push({ id: custId, label: custId, type: 'customer', isFraud: true, deviceId: assignedDev, ipAddress: assignedIP, status: 'ACTIVE' });
+
+                links.push({ source: custId, target: assignedDev, type: 'fraud_device_link' });
+                links.push({ source: custId, target: assignedIP, type: 'fraud_ip_link' });
+
+                if (i % 2 === 0) {
+                    const extraDev = sharedDevices[(i + 2) % sharedDevices.length];
+                    links.push({ source: custId, target: extraDev, type: 'fraud_device_link' });
+                }
+            }
+
+            state.rawNodes = nodes;
+            state.rawLinks = links;
+        }
+
+        /**
+         * 2. MACHINE LEARNING ANOMALY DETECTION ENGINE
+         */
+        function runMLAnomalyDetection() {
+            logSOCEvent("Executing ML Anomaly Scan & Graph Density calculation...", "warning");
+            playSOCBeep(880, 'sine', 0.1);
+
+            // Node Connectivity Map
+            const connections = {};
+            state.rawNodes.forEach(n => connections[n.id] = new Set());
+            
+            state.rawLinks.forEach(link => {
+                const sId = typeof link.source === 'object' ? link.source.id : link.source;
+                const tId = typeof link.target === 'object' ? link.target.id : link.target;
+                if (connections[sId]) connections[sId].add(tId);
+                if (connections[tId]) connections[tId].add(sId);
+            });
+
+            let totalRisk = 0;
+            let customerCount = 0;
+            let terminatedCount = 0;
+
+            state.rawNodes.forEach(node => {
+                if (node.type === 'customer') {
+                    customerCount++;
+                    const neighborIds = Array.from(connections[node.id] || []);
+                    
+                    let sharedAssetsCount = 0;
+                    let totalAssets = neighborIds.length;
+
+                    neighborIds.forEach(nId => {
+                        if (state.sharedAssetIds.has(nId) || (connections[nId] && connections[nId].size > 2)) {
+                            sharedAssetsCount++;
+                        }
+                    });
+
+                    const sharedAssetRatio = totalAssets > 0 ? (sharedAssetsCount / totalAssets) : 0;
+                    
+                    let clusterDensity = 0;
+                    neighborIds.forEach(nId => {
+                        const hopNeighbors = connections[nId] || new Set();
+                        hopNeighbors.forEach(hId => {
+                            if (hId !== node.id && state.fraudRingCustomerIds.has(hId)) {
+                                clusterDensity += 1;
+                            }
+                        });
+                    });
+
+                    let riskScore = 0;
+                    if (state.fraudRingCustomerIds.has(node.id) || sharedAssetRatio > 0.4 || clusterDensity > 2) {
+                        const baseRisk = 75 + (sharedAssetRatio * 20) + Math.min(clusterDensity * 2, 10);
+                        riskScore = Math.min(99, Math.round(baseRisk));
+                    } else {
+                        riskScore = Math.floor(Math.random() * 15) + 5;
+                    }
+
+                    node.riskScore = riskScore;
+                    node.sharedAssetCount = sharedAssetsCount;
+                    totalRisk += riskScore;
+
+                    // Automated Security Action: Terminate Account if Risk > 85
+                    if (riskScore > 85 && (sharedAssetRatio > 0.4 || clusterDensity >= 2)) {
+                        if (node.status !== 'ACCOUNT_TERMINATED') {
+                            node.status = 'ACCOUNT_TERMINATED';
+                            logSOCEvent(`AUTOMATED TERMINATION: Account [${node.id}] (Risk: ${riskScore})`, 'danger');
+                            triggerSystemNotification('🚨 AUTOMATED BUST-OUT LOCKOUT', `Account [${node.id}] flagged with risk score ${riskScore} and automatically terminated.`);
+                        }
+                    }
+
+                    if (node.status === 'ACCOUNT_TERMINATED') {
+                        terminatedCount++;
+                    }
+                }
+            });
+
+            // Update Header KPI Metrics
+            updateKPIDisplay(customerCount, terminatedCount, totalRisk);
+            populateSelects();
+        }
+
+        function updateKPIDisplay(customerCount, terminatedCount, totalRisk) {
+            const avgRisk = customerCount > 0 ? Math.round(totalRisk / customerCount) : 0;
+            
+            const elTotal = document.getElementById('kpi-total-nodes');
+            const elFraud = document.getElementById('kpi-fraud-nodes');
+            const elTerminated = document.getElementById('kpi-terminated-nodes');
+            const elAvgRisk = document.getElementById('kpi-avg-risk');
+
+            if (elTotal) elTotal.innerText = state.rawNodes.length;
+            if (elFraud) elFraud.innerText = state.fraudRingCustomerIds.size;
+            if (elTerminated) elTerminated.innerText = terminatedCount;
+            if (elAvgRisk) elAvgRisk.innerText = `${avgRisk}/100`;
+        }
+
+        function triggerMLScan() {
+            runMLAnomalyDetection();
+            if (Graph) Graph.graphData({ nodes: state.rawNodes, links: state.rawLinks });
+            renderTableData();
+            showNotification('✅ ML Anomaly Scan executed successfully', 'success');
+        }
+
+        /**
+         * 3. 3D FORCE GRAPH INITIALIZATION
+         */
+        function init3DGraph() {
+            const container = document.getElementById('3d-graph');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            try {
+                Graph = ForceGraph3D()(container)
+                    .graphData({ nodes: state.rawNodes, links: state.rawLinks })
+                    .backgroundColor('#141619')
+                    .showNavInfo(false)
+                    .width(window.innerWidth)
+                    .height(window.innerHeight)
+                    .nodeColor(node => {
+                        if (node.type === 'customer') {
+                            return (node.status === 'ACCOUNT_TERMINATED' || node.riskScore > 85) ? '#ff3b5c' : '#00e5ff';
+                        }
+                        if (node.type === 'device') return node.isShared ? '#ff9f1c' : '#475569';
+                        if (node.type === 'ip') return node.isShared ? '#a855f7' : '#334155';
+                        return '#ffffff';
+                    })
+                    .nodeVal(node => {
+                        if (node.type === 'customer') {
+                            return (node.status === 'ACCOUNT_TERMINATED' || node.riskScore > 85) ? 10 : 6;
+                        }
+                        return node.isShared ? 9 : 4;
+                    })
+                    .nodeLabel(node => `
+                        <div style="background:#1e2024; color:#e2e8f0; padding:6px 10px; border-radius:12px; border:1px solid #2e3238; font-family:monospace; font-size:11px; box-shadow: 6px 6px 14px rgba(0,0,0,0.6);">
+                            <strong style="color:${node.riskScore > 85 ? '#ff3b5c' : '#00e5ff'}">${node.type.toUpperCase()}: ${node.id}</strong>
+                            ${node.riskScore !== undefined ? `<br>ML Risk: ${node.riskScore}/100` : ''}
+                            ${node.status === 'ACCOUNT_TERMINATED' ? '<br><span style="color:#ff3b5c; font-weight:bold;">[TERMINATED]</span>' : ''}
+                        </div>
+                    `)
+                    .linkColor(link => isLinkShared(link) ? 'rgba(255, 59, 92, 0.75)' : 'rgba(0, 229, 255, 0.2)')
+                    .linkWidth(link => isLinkShared(link) ? 2.5 : 1)
+                    .linkDirectionalParticles(link => isLinkShared(link) ? 3 : 0)
+                    .linkDirectionalParticleWidth(2.5)
+                    .linkDirectionalParticleSpeed(0.006)
+                    .onNodeClick(node => handleNodeClick(node));
+
+                Graph.d3Force('charge').strength(-140);
+                Graph.d3Force('link').distance(link => isLinkShared(link) ? 35 : 75);
+
+                logSOCEvent("3D WebGL Force Graph initialized successfully", "info");
+            } catch (err) {
+                console.error("Failed to initialize 3D Force Graph:", err);
+                logSOCEvent(`3D Engine Error: ${err.message}`, "danger");
+            }
+
+            window.addEventListener('resize', () => {
+                if (Graph && container) {
+                    Graph.width(container.clientWidth).height(container.clientHeight);
+                }
+            });
+        }
+
+        function isLinkShared(link) {
+            const s = typeof link.source === 'object' ? link.source : state.rawNodes.find(n => n.id === link.source);
+            const t = typeof link.target === 'object' ? link.target : state.rawNodes.find(n => n.id === link.target);
+            return (s && s.isShared) || (t && t.isShared) || (link.type && link.type.includes('fraud'));
+        }
+
+        /**
+         * 4. INTERACTIVE ACTIONS & CUSTOM MODAL WORKFLOWS
+         */
+        function handleNodeClick(node) {
+            if (!node) return;
+            state.selectedNodeId = node.id;
+            playSOCBeep(720, 'sine', 0.08);
+
+            if (Graph) {
+                const distance = 120;
+                const distRatio = 1 + distance / Math.hypot(node.x || 1, node.y || 1, node.z || 1);
+
+                Graph.cameraPosition(
+                    { x: (node.x || 0) * distRatio, y: (node.y || 0) * distRatio, z: (node.z || 0) * distRatio },
+                    node,
+                    1200
+                );
+            }
+
+            openNodeModal(node);
+        }
+
+        function openNodeModal(node) {
+            document.getElementById('node-modal-id').innerText = node.id;
+            document.getElementById('node-modal-type-badge').innerText = node.type.toUpperCase();
+            
+            const scoreElem = document.getElementById('node-modal-score');
+            const progressElem = document.getElementById('node-modal-progress');
+            const statusBadge = document.getElementById('node-modal-status-badge');
+
+            if (node.type === 'customer') {
+                const score = node.riskScore || 0;
+                scoreElem.innerText = `${score}/100`;
+                progressElem.style.width = `${score}%`;
+
+                if (score > 85) {
+                    scoreElem.className = 'text-3xl font-extrabold font-mono text-rose-500';
+                    progressElem.className = 'bg-rose-500 h-full transition-all duration-500';
+                } else if (score > 50) {
+                    scoreElem.className = 'text-3xl font-extrabold font-mono text-amber-400';
+                    progressElem.className = 'bg-amber-400 h-full transition-all duration-500';
+                } else {
+                    scoreElem.className = 'text-3xl font-extrabold font-mono text-cyan-400';
+                    progressElem.className = 'bg-cyan-400 h-full transition-all duration-500';
+                }
+
+                if (node.status === 'ACCOUNT_TERMINATED') {
+                    statusBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center gap-2';
+                    statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>TERMINATED</span>`;
+                } else {
+                    statusBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-2';
+                    statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>ACTIVE</span>`;
+                }
+
+                document.getElementById('node-modal-device').innerText = node.deviceId || 'N/A';
+                document.getElementById('node-modal-ip').innerText = node.ipAddress || 'N/A';
+                document.getElementById('node-modal-shared-count').innerText = `${node.sharedAssetCount || 0} Shared Assets`;
+            } else {
+                scoreElem.innerText = 'N/A';
+                progressElem.style.width = '0%';
+                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-slate-800 text-slate-400';
+                statusBadge.innerText = 'INFRASTRUCTURE';
+
+                document.getElementById('node-modal-device').innerText = node.type === 'device' ? node.id : 'N/A';
+                document.getElementById('node-modal-ip').innerText = node.type === 'ip' ? node.id : 'N/A';
+                document.getElementById('node-modal-shared-count').innerText = node.isShared ? 'High Risk Shared Asset' : 'Dedicated Asset';
+            }
+
+            openModal('modal-node');
+        }
+
+        /**
+         * MANUAL TERMINATE FLOW WITH CUSTOM CONFIRMATION & STACKING
+         */
+        window.executeManualTermination = function() {
+            if (!state.selectedNodeId) return;
+            const node = state.rawNodes.find(n => n.id === state.selectedNodeId);
+            if (!node) return;
+
+            requestSecurityAuthorization(
+                "⚠️ CRITICAL ACCOUNT TERMINATION",
+                `Are you sure you want to terminate account ${node.id}? This action will permanently lock the customer record and isolate it from the banking network in the security audit trail.`,
+                () => {
+                    node.status = 'ACCOUNT_TERMINATED';
+                    node.riskScore = 99;
+                    logSOCEvent(`MANUAL TERMINATION: Account [${node.id}] terminated and isolated`, 'danger');
+
+                    runMLAnomalyDetection();
+                    if (Graph) Graph.graphData({ nodes: state.rawNodes, links: state.rawLinks });
+
+                    showNotification(`🚨 SUCCESS: Account ${node.id} terminated and isolated.`, 'danger');
+                    triggerSystemNotification('🚨 BANKING FRAUD ALERT', `Account [${node.id}] has been manually terminated and isolated from the network.`);
+                    
+                    closeModal('modal-node');
+                }
+            );
+        };
+
+        /**
+         * DELETE NODE FLOW WITH STACKED MODALS & LIVE TABLE UPDATE
+         */
+        window.deleteNodeById = function(id) {
+            requestSecurityAuthorization(
+                "⚠️ DELETE ENTITY AUTHORIZATION",
+                `Are you sure you want to DELETE record ${id}? This action will remove the node from graph topology and be recorded in the banking audit trail.`,
+                () => {
+                    logSOCEvent(`Deleted entity node [${id}] from network`, 'warning');
+
+                    state.rawNodes = state.rawNodes.filter(n => n.id !== id);
+                    state.rawLinks = state.rawLinks.filter(l => {
+                        const sId = typeof l.source === 'object' ? l.source.id : l.source;
+                        const tId = typeof l.target === 'object' ? l.target.id : l.target;
+                        return sId !== id && tId !== id;
+                    });
+
+                    state.fraudRingCustomerIds.delete(id);
+                    state.sharedAssetIds.delete(id);
+
+                    runMLAnomalyDetection();
+                    if (Graph) Graph.graphData({ nodes: state.rawNodes, links: state.rawLinks });
+                    
+                    // Dynamically update open database table row view without closing it!
+                    renderTableData();
+
+                    showNotification(`✅ SUCCESS: Audit log updated. Node ${id} removed.`, 'success');
+                    triggerSystemNotification('SECURITY AUDIT: Node Deleted', `Node [${id}] removed from banking network topology.`);
+
+                    closeModal('modal-delete');
+                }
+            );
+        };
+
+        window.confirmDeleteNode = function() {
+            const targetId = document.getElementById('delete-node-select')?.value;
+            if (targetId) deleteNodeById(targetId);
+        };
+
+        window.openModal = function(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.remove('hidden');
+                playSOCBeep(600, 'sine', 0.05);
+
+                if (id === 'modal-table') renderTableData();
+            }
+        };
+
+        window.closeModal = function(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.add('hidden');
+                playSOCBeep(450, 'sine', 0.05);
+            }
+        };
+
+        function populateSelects() {
+            const editSelect = document.getElementById('edit-node-select');
+            const deleteSelect = document.getElementById('delete-node-select');
+
+            const optionsHtml = state.rawNodes.map(n => 
+                `<option value="${n.id}">[${n.type.toUpperCase()}] ${n.id} ${n.riskScore ? '(Risk: ' + n.riskScore + ')' : ''}</option>`
+            ).join('');
+
+            if (editSelect) editSelect.innerHTML = optionsHtml;
+            if (deleteSelect) deleteSelect.innerHTML = optionsHtml;
+        }
+
+        function renderTableData() {
+            const tbody = document.getElementById('database-table-body');
+            if (!tbody) return;
+
+            const filterText = (document.getElementById('table-filter-input')?.value || '').toLowerCase();
+            const filterType = document.getElementById('table-type-select')?.value || 'ALL';
+
+            const filtered = state.rawNodes.filter(n => {
+                const matchesText = n.id.toLowerCase().includes(filterText) ||
+                                    (n.deviceId && n.deviceId.toLowerCase().includes(filterText)) ||
+                                    (n.ipAddress && n.ipAddress.toLowerCase().includes(filterText));
+                
+                if (!matchesText) return false;
+                if (filterType === 'CUSTOMER') return n.type === 'customer';
+                if (filterType === 'FRAUD') return state.fraudRingCustomerIds.has(n.id);
+                if (filterType === 'DEVICE') return n.type === 'device';
+                if (filterType === 'IP') return n.type === 'ip';
+                return true;
+            });
+
+            tbody.innerHTML = filtered.map(n => {
+                const isCust = n.type === 'customer';
+                const risk = isCust ? (n.riskScore || 0) : 0;
+                
+                let riskBadge = `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px]">N/A</span>`;
+                if (isCust) {
+                    if (risk > 85) riskBadge = `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-bold border border-rose-500/40">${risk} / 100</span>`;
+                    else if (risk > 50) riskBadge = `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold border border-amber-500/40">${risk} / 100</span>`;
+                    else riskBadge = `<span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">${risk} / 100</span>`;
+                }
+
+                let statusBadge = `<span class="text-slate-400">ACTIVE</span>`;
+                if (n.status === 'ACCOUNT_TERMINATED') {
+                    statusBadge = `<span class="text-rose-400 font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>TERMINATED</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-3 font-bold ${state.fraudRingCustomerIds.has(n.id) ? 'text-rose-400' : 'text-slate-200'}">${n.id}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] uppercase font-bold">${n.type}</span></td>
+                        <td class="p-3 text-slate-400">${n.deviceId || n.ipAddress || (n.isShared ? 'Shared Infrastructure' : 'Dedicated Asset')}</td>
+                        <td class="p-3 text-center">${riskBadge}</td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-right space-x-2">
+                            <button onclick="focusNodeById('${n.id}')" class="clay-btn px-2.5 py-1 text-cyan-400 rounded-xl text-[10px]"><i class="fa-solid fa-crosshairs"></i> Focus</button>
+                            <button onclick="deleteNodeById('${n.id}')" class="clay-btn px-2.5 py-1 text-rose-400 rounded-xl text-[10px]"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.focusNodeById = function(id) {
+            const node = state.rawNodes.find(n => n.id === id);
+            if (node) {
+                // Focus camera directly without forcing table close
+                handleNodeClick(node);
+            }
+        };
+
+        window.recenterCamera = function() {
+            if (Graph) Graph.cameraPosition({ x: 0, y: 0, z: 350 }, { x: 0, y: 0, z: 0 }, 1400);
+            closeModal('modal-view');
+        };
+
+        window.focusFraudRing = function() {
+            const fraudId = Array.from(state.fraudRingCustomerIds)[0];
+            const node = state.rawNodes.find(n => n.id === fraudId);
+            if (node) handleNodeClick(node);
+            closeModal('modal-view');
+        };
+
+        window.toggleOrbit = function() {
+            state.autoOrbit = !state.autoOrbit;
+            const tag = document.getElementById('orbit-status-tag');
+            if (tag) {
+                tag.innerText = state.autoOrbit ? 'ACTIVE' : 'OFF';
+                tag.className = state.autoOrbit ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold' : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+            }
+
+            if (Graph && Graph.controls) {
+                Graph.controls().autoRotate = state.autoOrbit;
+                Graph.controls().autoRotateSpeed = 1.2;
+            }
+        };
+
+        /**
+         * APPLICATION INITIALIZATION ENTRYPOINT
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            logSOCEvent("Initializing Enterprise Banking Synthetic Fraud Engine...", "info");
+
+            // Check OS Notification Permission state
+            updateOSNotifyBadge();
+
+            // 1. Generate Synthetic Dataset
+            generateSyntheticDataset();
+
+            // 2. Run ML Scoring & Update KPI Header
+            runMLAnomalyDetection();
+
+            // 3. Render 3D Force Graph
+            init3DGraph();
+
+            // 4. Attach Form Edit Event Handler with Security Authorization
+            document.getElementById('form-edit-node')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const targetId = document.getElementById('edit-node-select').value;
+                const newDev = document.getElementById('edit-device-id').value.trim();
+                const newIP = document.getElementById('edit-ip-address').value.trim();
+                const newStatus = document.getElementById('edit-status').value;
+
+                requestSecurityAuthorization(
+                    "⚠️ AUTHORIZE PII DATA MODIFICATION",
+                    `Authorize modification of identity parameters for node [${targetId}]? Changes will be recorded in the banking audit trail.`,
+                    () => {
+                        const node = state.rawNodes.find(n => n.id === targetId);
+                        if (node) {
+                            if (newDev) node.deviceId = newDev;
+                            if (newIP) node.ipAddress = newIP;
+                            node.status = newStatus;
+
+                            logSOCEvent(`Updated identity parameters for [${targetId}]`, 'info');
+                            runMLAnomalyDetection();
+                            if (Graph) Graph.graphData({ nodes: state.rawNodes, links: state.rawLinks });
+
+                            showNotification(`✅ SUCCESS: Identity data updated for ${targetId}`, 'success');
+                            triggerSystemNotification('SECURITY AUDIT: Node Updated', `Identity parameters updated for node [${targetId}].`);
+
+                            closeModal('modal-edit');
+                        }
+                    }
+                );
+            });
+
+            // Search Filter Handler
+            document.getElementById('search-input')?.addEventListener('input', (e) => {
+                const query = e.target.value.trim().toLowerCase();
+                if (!query) return;
+                const match = state.rawNodes.find(n => n.id.toLowerCase().includes(query));
+                if (match) handleNodeClick(match);
+            });
+
+            // Table Filter Listeners
+            document.getElementById('table-filter-input')?.addEventListener('input', renderTableData);
+            document.getElementById('table-type-select')?.addEventListener('change', renderTableData);
+
+            // Export CSV
+            document.getElementById('btn-export-csv')?.addEventListener('click', () => {
+                const headers = ['Node ID', 'Type', 'Risk Score', 'Status', 'Device ID', 'IP Address'];
+                const rows = state.rawNodes.map(n => [n.id, n.type, n.riskScore || 0, n.status || 'ACTIVE', n.deviceId || '', n.ipAddress || '']);
+                const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement('a');
+                link.setAttribute('href', encodedUri);
+                link.setAttribute('download', `synthetic_fraud_telemetry_${Date.now()}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showNotification('✅ Exported Telemetry CSV', 'success');
+            });
+        });
+    </script>
+</body>
+</html>
